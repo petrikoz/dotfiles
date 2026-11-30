@@ -9,26 +9,27 @@ set -euo pipefail
 dbname="$PROJECT_NAME"
 user="$dbname"
 
-args=()
-
 # ****************************************************************
 # OPTIONS
+# Parse only -d/-u; pass the rest through to psql (e.g. -c, -f, -t).
 
-while getopts ":d:u:" opt; do
-    case $opt in
-        d) dbname="$OPTARG" ;;
-        u) user="$OPTARG"   ;;
-        ?)
-            echo "Invalid option: -$OPTARG" >&2
-            exit 1
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -d)
+            dbname="$2"
+            shift 2
+            ;;
+        -u)
+            user="$2"
+            shift 2
+            ;;
+        *)
+            break
             ;;
     esac
 done
 
-shift $((OPTIND - 1))
-args=("$@")
-
 # ****************************************************************
 # EXECUTION
 
-psql -U "$user" -d "$dbname" "${args[@]}"
+psql -U "$user" -d "$dbname" "$@"
