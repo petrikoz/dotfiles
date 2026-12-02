@@ -1,5 +1,7 @@
 #!/bin/bash
 
+set -euo pipefail
+
 env_file="$HOME/dotfiles/cron/user/cloud-backup.env"
 [[ -f "$env_file" ]] && source "$env_file"
 
@@ -7,7 +9,7 @@ env_file="$HOME/dotfiles/cron/user/cloud-backup.env"
 # My data
 #########
 cloud_decrypted="$HOME/Vaults/cloud"
-if [[ ! "$(findmnt -M $cloud_decrypted)" ]]; then
+if [[ ! "$(findmnt -M "$cloud_decrypted")" ]]; then
     echo "Please mount encrypted volume to '$cloud_decrypted'"
     exit 1
 else
@@ -20,8 +22,11 @@ else
     echo "$(date +'%Y-%m-%d %X')     .config/rclone"
 
     # Google Drive
-    rclone -v copy gdrive:Finances "$cloud_decrypted/fin-reports/drive.google.com"
-    echo "$(date +'%Y-%m-%d %X')     gdrive:Finances"
+    if rclone -v copy gdrive:Finances "$cloud_decrypted/fin-reports/drive.google.com"; then
+        echo "$(date +'%Y-%m-%d %X')     gdrive:Finances"
+    else
+        echo "$(date +'%Y-%m-%d %X')     WARNING: rclone gdrive failed (exit $?)"
+    fi
 
     echo "$(date +'%Y-%m-%d %X')   to cloud: done"
 
@@ -31,10 +36,13 @@ else
     echo "$(date +'%Y-%m-%d %X')   to archive: done"
 
     echo "$(date +'%Y-%m-%d %X')   to Dropbox: ..."
-    rclone -v copy "$cloud_compressed" dropbox:
-    echo "$(date +'%Y-%m-%d %X')   to Dropbox: done"
+    if rclone -v copy "$cloud_compressed" dropbox:; then
+        echo "$(date +'%Y-%m-%d %X')   to Dropbox: done"
+    else
+        echo "$(date +'%Y-%m-%d %X')   WARNING: rclone dropbox failed (exit $?)"
+    fi
 
-    rm -rf "$cloud_compressed"
+    rm -f "$cloud_compressed"
     echo "$(date +'%Y-%m-%d %X')   remove temp archive: done"
 
     echo "$(date +'%Y-%m-%d %X') My data: done"
@@ -44,11 +52,12 @@ fi
 # Backup Nextcloud's data to other clouds
 #########################################
 cloud_backup_decrypted="$HOME/Vaults/cloud-backup"
-if [[ ! "$(findmnt -M $cloud_backup_decrypted)" ]]; then
+if [[ ! "$(findmnt -M "$cloud_backup_decrypted")" ]]; then
     echo "Please mount encrypted volume to '$cloud_backup_decrypted'"
+    exit 1
 else
-    remote="/run/user/1000/sshmnt/cloud.wormhole"
-    if [[ ! "$(findmnt -M $remote)" ]]; then
+    remote="/run/user/$(id -u)/sshmnt/cloud.wormhole"
+    if [[ ! "$(findmnt -M "$remote")" ]]; then
       echo "Please mount encrypted volume to '$remote'"
       exit 1
     fi
@@ -76,13 +85,17 @@ else
     echo "$(date +'%Y-%m-%d %X')   to archive: done"
 
     echo "$(date +'%Y-%m-%d %X')   remove old archives: ..."
-    cd "$cloud_backup_decrypted" && ls -t *.tar.zst | tail -n +5 | xargs -I {} rm -- {}
+    find "$cloud_backup_decrypted" -maxdepth 1 -type f -name '*.tar.zst' -printf '%T@ %p\n' \
+      | sort -nr \
+      | tail -n +5 \
+      | cut -d' ' -f2- \
+      | while IFS= read -r f; do rm -f -- "$f"; done
     echo "$(date +'%Y-%m-%d %X')   remove old archives: done"
 
     echo "$(date +'%Y-%m-%d %X')   cloud.wormhole: done"
 
     echo "$(date +'%Y-%m-%d %X')   to archive: ..."
-    backup_uncompressed="$HOME/cloud-backup"
+    backup_uncompressed="$HOME/cloud-backup/.encrypted"
     chown -R "$USER":"$USER" "$backup_uncompressed"
 
     backup_archive_name="cloud-backup.tar.zst"
@@ -96,12 +109,18 @@ else
     echo "$(date +'%Y-%m-%d %X')      archive to Uisi: done"
 
     echo "$(date +'%Y-%m-%d %X')      archive to Yandex Disk: ..."
-    rclone -v copy "$backup_to_uisi" yandex:
-    echo "$(date +'%Y-%m-%d %X')      archive to Yandex Disk: done"
+    if rclone -v copy "$backup_to_uisi" yandex:; then
+        echo "$(date +'%Y-%m-%d %X')      archive to Yandex Disk: done"
+    else
+        echo "$(date +'%Y-%m-%d %X')      WARNING: rclone yandex failed (exit $?)"
+    fi
 
     echo "$(date +'%Y-%m-%d %X')      archive to Mail.ru Cloud: ..."
-    rclone -v copy "$backup_to_uisi" mailru:
-    echo "$(date +'%Y-%m-%d %X')      archive to Mail.ru Cloud: done"
+    if rclone -v copy "$backup_to_uisi" mailru:; then
+        echo "$(date +'%Y-%m-%d %X')      archive to Mail.ru Cloud: done"
+    else
+        echo "$(date +'%Y-%m-%d %X')      WARNING: rclone mailru failed (exit $?)"
+    fi
 
     echo "$(date +'%Y-%m-%d %X') Cloud backup: done"
 fi
