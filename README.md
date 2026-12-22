@@ -51,8 +51,6 @@ See `$HOME/dotfiles/pacman/pkglist` directory:
 * **common.txt** — soft required for all systems
 * **common-aur.txt** — soft required for all systems, but available only in [AUR](https://aur.archlinux.org/)
 * **desktop.txt** — soft required for desktop PC
-* **i3.txt** — soft required for all systems with [i3wm](https://wiki.archlinux.org/title/I3)
-* **i3-laptop.txt** — soft required for laptop with [i3wm](https://wiki.archlinux.org/title/I3)
 * **kde.txt** — soft required for systmes with [KDE](https://wiki.archlinux.org/title/KDE)
 
 ### Artix
@@ -219,92 +217,6 @@ sudo cp $HOME/dotfiles/grub/31_hold_shift /etc/grub.d/
 sudo chmod a+x /etc/grub.d/31_hold_shift
 
 sudo grub-mkconfig -o /boot/grub/grub.cfg
-```
-
-### i3wm
-
-Directory `$HOME/dotfiles/i3wm` contains configs for soft which used with [i3wm](https://wiki.archlinux.org/title/I3).
-
-#### i3
-
-```shell
-
-ln -s $HOME/dotfiles/i3 $HOME/.i3
-```
-
-For enable blocks:
-
-```shell
-
-# lm_sensors
-sudo sensors-detect --auto
-
-# hddtemp
-# for run only on localhost add in 'ExecStart': `-l 127.0.0.1`
-sudo systemctl enable hddtemp.service
-sudo systemctl start hddtemp.service
-```
-
-#### conky
-
-```shell
-
-ln -s $HOME/dotfiles/conkyrc $HOME/.conkyrc
-```
-
-#### netctl
-
-For more information see https://wiki.archlinux.org/index.php/Netctl
-
-See network interfaces:
-
-```shell
-
-ip link
-```
-
-#### rofi-dmenu
-
-```shell
-
-ln -s $HOME/dotfiles/i3/rofi $HOME/.config/
-```
-
-#### st
-
-```shell
-
-git clone https://aur.archlinux.org/st.git
-cd st
-cp config.def.h config.h
-# move differences from `$HOME/dotfiles/st/config.h` to `config.h`
-# then run:
-makepkg -irs
-```
-
-#### xorg
-
-```shell
-
-ln -s $HOME/dotfiles/Xorg/xinitrc $HOME/.xinitrc
-ln -s $HOME/dotfiles/Xorg/xserverrc $HOME/.xserverrc
-ln -s $HOME/dotfiles/Xorg/xxkbrc $HOME/.xxkbrc
-```
-
-For two monitors add file `/etc/X11/xorg.conf.d/10-monitor.conf` with content like this:
-
-```conf
-
-Section "Monitor"
-    Identifier  "DVI-0"
-    Option      "PreferredMode" "2560x1600"
-    Option      "Primary" "true"
-EndSection
-
-Section "Monitor"
-    Identifier  "HDMI-0"
-    Option      "RightOf" "DVI-0"
-EndSection
 ```
 
 ### KDE
